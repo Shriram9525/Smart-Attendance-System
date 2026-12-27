@@ -1,0 +1,113 @@
+VII. L IMITATIONS
+Phone attribution. A detected phone is not linked to a per-
+son, so one phone anywhere in view marks every recognised
+face as phone usage. This inflates phone alerts in multi-student
+scenes and also depresses the engagement index. Associating
+phones with the nearest face or hand region is the first fix to
+make.
+Identity decisions. Attendance is recorded on a single
+recognised frame, with no tracking across frames, and the
+cosine threshold is lower than the reference value; the one-
+student rule at 0.20 is lower still. Together these raise the
+risk of false-present marks. Each student is enrolled from one
+photograph, so changes in pose, lighting or glasses are not
+covered.
+Scale. The landmark model is limited to five faces per call
+and is invoked once for each face, so drowsiness and posture
+are only reliable for small groups; for additional faces the
+fallbacks are weaker. Frame handling in the WebSocket loop
+is sequential, and CPU-bound work inside the handler can
+delay other requests. The enrolled-student count is global, not
+per section or course.
+Heuristic thresholds. The EAR, posture and engagement
+parameters are hand-set and uncalibrated. The vertical-position
+rule for head-down depends on camera placement, since a
+camera aimed so that students sit low in the frame will trigger
+it. Glasses, hair and extreme viewing angles affect landmark
+quality.
+Stored index. The end-of-session engagement value stored
+by the server omits posture, as noted in Section III-H.
+Evidence. No accuracy or latency results are reported yet
+(Section V).
+Implementation addition — further limitations observed in
+the delivered codebase. The phone-attribution limitation above
+is partly addressed by the per-face overlap score of Section III-
+F2, though this has not itself been measured against ground
+truth, and the pitch-only fallback can still fire without a visible
+device. The small fusion classifier used for ambiguous frames
+(Section III-F) was trained on synthetic cue ranges rather
+than on labelled classroom footage, so the “only pretrained
+models” framing above no longer describes this one com-
+ponent precisely. The FaceNet fallback path of Section III-
+C is currently a non-operational stub. TIER 2/TIER 3 red-
+mark alerts (Section III-G) surface on the teacher dashboard
+but do not themselves trigger a parent e-mail, unlike the
+separately evaluated inattention- and absence-threshold rules.
+The ConfusionSpike data referenced in Section III-H is
+currently populated from recorded behaviour data and the
+demonstration-data generator rather than from a live, per-
+topic confusion detector. The attire/collar cue and the stand-
+alone diagnostic client’s ambient-noise monitor (Section III-
+F) have not been validated and are not wired into any stored
+record. The /liveness-check endpoint of Section III-C
+is a heuristic eye-openness signal, not an anti-spoofing model,
+
+=== PAGE 10 ===
+and should not be relied on to resist a photograph or video
+replay.
+VIII. F UTURE WORK
+The most useful improvements are, in order: person-level
+phone association; a minimum-persistence rule with simple
+tracking before an attendance record is created, for example
+requiring Nmin recognitions within a window; multi-image
+enrolment with a consent record; encryption at rest and au-
+thentication of the video channel; one landmark pass per frame
+instead of one per face; and calibration of every threshold on
+labelled data. Further out are multi-camera rooms for larger
+lecture halls, liveness checks against photo spoofing, and an
+optional edge deployment so that only events leave the room.
+Implementation addition. Several items above are already
+partly addressed in the delivered codebase and can be read
+alongside this list rather than in place of it: a multi-image
+enrolment path (up to 20 samples per student) and a consen-
+sus/persistence rule for attendance (Section III-D) are imple-
+mented; phone attribution is partly person-level via the per-
+face overlap score (Section III-F2); and a configurable data-
+retention schedule exists (Section VI-D), though automatic
+enforcement and at-rest encryption were not confirmed. The
+remaining priorities specific to the additional material in this
+paper are: replacing the synthetically trained fusion network
+with one trained on labelled classroom data; completing or
+removing the FaceNet fallback stub; wiring TIER 3 red-
+mark alerts to the same parent-notification path as the inat-
+tention/absence rules; deriving confusion spikes from live
+detections rather than recorded summaries; and validating the
+attire and ambient-noise cues before relying on them.
+IX. C ONCLUSION
+We have described a prototype that obtains attendance and a
+small set of attention cues from one webcam stream using only
+pretrained, CPU-friendly models, and that exposes the results
+through role-based dashboards with teacher override and an
+audit trail. The design choices that matter most in practice are
+the staggered execution of models, the separation of posture
+analysis into a background thread, and keeping the teacher in
+the decision loop. The prototype also has clear weaknesses,
+notably frame-level phone attribution, single-frame identity
+decisions and missing consent and encryption controls, and
+its accuracy has yet to be measured. The evaluation protocol
+of Section V is intended to close that gap before any use with
+real students.
+Implementation addition. The accompanying delivered
+codebase (ClassInsights) substantially extends this picture: an
+ArcFace-led identification backend with graceful fallbacks, a
+five-class behaviour taxonomy fused through a per-student
+temporal baseline engine, an attendance consensus rule, a
+tiered alert system reaching parents for the two rules it covers,
+a student-facing explanation endpoint, and consent, JWT, rate-
+limiting, audit and retention safeguards beyond those in the
+original prototype. The specific gaps that remain — a syn-
+thetically trained fusion component, an incomplete red-mark-
+to-parent-notification link, at-rest encryption not yet covering
+stored embeddings and photographs, unvalidated attire/noise
+cues, and an evaluation that has yet to be run — are detailed
+in Section VII and should guide the next round of work.

@@ -1,0 +1,141 @@
+TABLE VI
+ADDITIONAL OPERATING PARAMETERS PRESENT IN THE DELIVERED
+IMPLEMENTATION .
+Parameter Value
+ArcFace cosine threshold
+(solo-boost factor)
+0.78 (×0.7 if one
+enrolled)
+/compare fixed match
+threshold
+0.60
+Consensus rule: min. sight-
+ings / min. confidence / strict
+confidence
+2 / 0.70 / 0.85
+EAR z-score thresholds:
+SLEEP / ATTENTIVE
+−1.5 / +0.5
+PHONE confirmation dura-
+tion, gap tolerance
+5.0 s, 1.0 s
+Phone overlap thresholds:
+high / medium
+0.28 / 0.12
+YOLO phone class, confi-
+dence, poll interval
+COCO 67, 0.25,
+every 0.4 s
+Phone smoothing: session
+window, per-face window
+2 of 3, 3 of 5
+Talkative MAR thresholds:
+high / medium / low
+0.32 / 0.24 / 0.20
+Confusion brow-furrow
+thresholds: high / very high
+0.35 / 0.50
+Hysteresis, drift z-score,
+drift cooldown
+2 frames, 2.2,
+8.0 s
+Track time-to-live, max con-
+current tracks
+3.0 s, 24
+Rule / MLP fusion weight,
+MLP gate
+0.65 / 0.35, be-
+low 0.6
+Red-mark limit (TIER 2 /
+TIER 3)
+5 / 10 (2 ×)
+Inattention-per-session alert
+threshold
+15 incidents
+Monthly absence alert
+threshold
+5 absences
+Collar (attire) score thresh-
+old
+0.65 (server) /
+0.55 (diagnostic
+client)
+Client capture: resolution,
+JPEG quality, poll interval
+640×480, 0.82,
+2000 ms
+JWT access / refresh expiry
+(CV service)
+60 min / 7 days
+Rate limit 100 req / 60 s per
+key
+Data / face-data retention 30 / 90 days
+and BOREDOM present in the delivered implementation (Ta-
+ble VIII); the identification sweep should additionally be run
+against the ArcFace threshold (0.78) and, separately, against
+each fallback backend of Section III-C, since their accuracy is
+expected to differ; and alert precision/recall against annotator-
+labelled ground truth, together with the latency between a
+qualifying incident and the corresponding parent e-mail (or its
+correctly logged non-delivery), is a further measurement the
+consensus rule and tiered-alert additions of Section III make
+possible.
+C. Result templates
+Tables VI–VIII are the templates to be completed.
+TABLE VII
+IDENTIFICATION AND ATTENDANCE (TO BE MEASURED ).
+Operating point τ TAR FAR Session accu-
+racy
+0.28 (as deployed) TBM TBM TBM
+0.363 (Zoo
+reference)
+TBM TBM TBM
+Data-selected TBM TBM TBM
+0.78 (ArcFace path) TBM TBM TBM
+TABLE VIII
+BEHAVIOUR CUES (TO BE MEASURED ).
+Cue Precision Recall F1
+Drowsiness / SLEEP
+(EAR)
+TBM TBM TBM
+Phone, frame level TBM TBM TBM
+Phone, student level TBM TBM TBM
+Head down / poor pos-
+ture
+TBM TBM TBM
+Talkative TBM TBM TBM
+Confusion TBM TBM TBM
+Boredom TBM TBM TBM
+TABLE IX
+LATENCY AND THROUGHPUT (TO BE MEASURED ).
+Faces in view Mean
+(ms)
+P95 (ms) Rate (fps)
+1 TBM TBM TBM
+5 TBM TBM TBM
+10 TBM TBM TBM
+VI. P RIVACY, E THICS AND SECURITY
+A. Principles
+A classroom camera that identifies students and infers their
+behaviour processes biometric data and sensitive inferences,
+often about minors. Deployment should rest on informed and
+revocable consent from each student, or from a guardian where
+the student is a minor; on keeping only what the purpose
+needs; and on a human making every consequential decision.
+Behaviour labels are cues, not facts. A closed eye may be
+a long blink, and a lowered head may be note-taking. The
+system should therefore not be used to grade, rank or discipline
+students automatically, and attendance should be confirmed
+by the teacher before it is finalised. Anyone who declines
+enrolment must have an alternative way of being marked
+present. The applicable law, for example the GDPR [21] or
+India’s Digital Personal Data Protection Act [22], has to be
+checked for each deployment.
+B. Embeddings are not anonymous
+Storing embeddings instead of photographs is often pre-
+sented as privacy-preserving. It reduces exposure, but it does
+not make the data safe: face images can be reconstructed
+from deep face templates with recognisable fidelity [23].
+Embeddings should be treated as biometric data in their own
+right.
+

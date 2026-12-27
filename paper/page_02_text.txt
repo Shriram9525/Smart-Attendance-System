@@ -1,0 +1,114 @@
+3) A full account of the rules and thresholds used, a data
+model that supports individual and class-level reports,
+and teacher override with an audit trail.
+4) An explicit statement of what the prototype does not yet
+do, together with an evaluation protocol for producing
+the accuracy and latency figures that this version leaves
+open.
+5) (Implementation addition.) A considerably expanded re-
+alisation of the above, present in the delivered codebase:
+a five-class behaviour taxonomy with a temporal per-
+student baseline engine, an attendance consensus rule, a
+three-tier parent-notifying alert system, a student-facing
+explanation endpoint, and a fuller set of privacy/security
+safeguards than originally described. These are docu-
+mented alongside the original material in the sections
+that follow.
+The rest of the paper is organised as follows. Section II
+reviews related work. Section III describes the design and
+Section IV the implementation. Section V gives the evalua-
+tion protocol. Section VI covers privacy, ethics and security,
+Section VII the limitations, and Sections VIII and IX future
+work and conclusions.
+II. R ELATED WORK
+A. Face recognition for attendance
+Early face recognition relied on holistic subspace methods
+such as PCA and LDA [3] and on local texture descriptors
+such as local binary patterns [4]. Current systems instead
+learn an embedding in which images of one person lie close
+together, using triplet or angular-margin objectives [5], [6];
+identification then reduces to a nearest-neighbour search over
+stored embeddings. SFace [7] follows this line with a sigmoid-
+constrained hypersphere loss intended to avoid over-fitting to
+noisy training labels. Several classroom attendance systems
+built on face recognition have been reported [8], [9]. They
+address identity and the attendance record, but not what
+students do while seated.
+Implementation addition. Alongside the SFace-based
+pipeline described above and in Section III-C, the deliv-
+ered implementation also provides an ArcFace-style embed-
+ding backend [6] (via the open insightface library’s
+buffalo_l bundle), used preferentially where that depen-
+dency is available, with a FaceNet-style path and a plain
+colour-histogram comparison kept as successive fallbacks.
+This gives the identification stage a degrade-rather-than-fail
+chain across three backends rather than a single fixed model.
+B. Face detection
+Detection precedes recognition. The Viola–Jones cascade
+[10] and MTCNN [11] remain common on modest hardware,
+while single-shot detectors such as SSD [12] and YOLO
+[13] trade more computation for speed on multi-face scenes.
+YuNet [14] is a compact detector designed for millisecond-
+level inference on CPUs; it also returns five facial landmarks,
+which the SFace pipeline uses for alignment.
+TABLE I
+QUALITATIVE COMPARISON OF APPROACHES .
+Approach Identifies
+individ-
+ual
+Contact-
+less
+Behaviour
+cues
+Manual roll call Yes Yes No
+RFID / card tap Token
+only
+No No
+Fingerprint reader Yes No No
+Face attendance
+[8], [9]
+Yes Yes No
+Engagement from
+video [1], [2]
+n/a Yes Yes
+This work Yes Yes Yes
+Implementation addition. The YOLO family [13] already
+cited here is additionally used elsewhere in the implemen-
+tation, not for face detection but as the phone detector (a
+YOLOv8n model, Section III-F2), run as a persistent sub-
+process rather than through the MediaPipe object-detection
+runtime.
+C. Attention and engagement cues
+Whitehill et al. trained classifiers to recognise engagement
+from facial expressions [1], and Grafsgaard et al. predicted
+engagement and frustration from facial movement during
+tutoring [2]. Soukupov ´a and ˇCech proposed the eye aspect
+ratio (EAR), a ratio of landmark distances that falls sharply
+when an eye closes [15]. Head orientation is widely used as a
+proxy for gaze direction [16]. Dense landmark models such as
+the MediaPipe face mesh [17], [18] make these measurements
+available in real time without a GPU.
+Implementation addition. Beyond EAR and head-pose ge-
+ometry, the delivered implementation also derives a mouth-
+aspect-ratio (MAR) signal for talkativeness and a brow-furrow
+signal for confusion from the same MediaPipe landmark out-
+put, and adds a geometric solvePnP-based head-pose estimate
+used by several of the additional behaviour classes in Section
+III-F.
+D. Positioning of this work
+Table I places the prototype among common approaches.
+Cards and fingerprints automate attendance but yield no be-
+havioural signal, and card sharing defeats the purpose of the
+former. Face-based attendance removes tokens. Engagement
+research supplies the cues but is usually not wired to an
+identity and a register. The prototype combines face-based at-
+tendance with cue extraction in one system, using off-the-shelf
+pretrained models rather than proposing a new recogniser.
+III. S YSTEM DESIGN
+A. Overview
+Figure 1 shows the data flow. A browser page captures
+webcam frames and streams them to the server. The server
+detects and identifies faces, derives behaviour cues for each
+recognised face, writes attendance and events to the database
+during an active class session, and returns a compact JSON
+

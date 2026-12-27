@@ -1,0 +1,9 @@
+[25] P. Grother, M. Ngan, and K. Hanaoka, “Face recognition vendor test
+(FRVT) part 3: Demographic effects,” Nat. Inst. Standards Technol.,
+Gaithersburg, MD, USA, NISTIR 8280, Dec. 2019.
+[26] G. Jocher, A. Chaurasia, and J. Qiu, “YOLO by Ultralytics,” 2023.
+[Online]. Available: https://github.com/ultralytics/ultralytics
+[27] J. Deng, J. Guo, J. Yang, N. Xue, I. Kotsia, and S. Zafeiriou, “Insight-
+Face: 2D and 3D face analysis project,” GitHub repository. [Online].
+Available: https://github.com/deepinsight/insightface
+

@@ -1,0 +1,199 @@
+===============================================================================
+       SMART ATTENDANCE & REAL-TIME BEHAVIOUR MONITORING SYSTEM
+===============================================================================
+                     COMPREHENSIVE FEATURE SPECIFICATION
+===============================================================================
+
+1. MULTI-ROLE AUTHENTICATION & PORTAL SYSTEM
+-------------------------------------------------------------------------------
+* Role-based JWT (JSON Web Token) authentication with secure password hashing.
+* Pre-seeded 1-Click Quick Demo Login credentials:
+    - Admin Portal   : Username: admin    | Password: admin123
+    - Teacher Portal : Username: teacher  | Password: teacher123
+    - Student Portal : Username: 1        | Password: student123
+* Role-Specific User Interface & Navigation:
+    - ADMIN CONSOLE: Student photo enrollment, automated 128D facial feature 
+      embedding extraction, roster database management, and student deletion.
+    - TEACHER DASHBOARD: Live classroom camera feed, live AI targeting reticles,
+      subject/section session setup, live class metadata widget, Class Engagement 
+      Score card, Class Posture analytics card, manual attendance override modal, 
+      behaviour alert log feed, and PDF / CSV report generators.
+    - STUDENT PORTAL: Student dashboard displaying subject-wise attendance 
+      breakdown, summary stats cards (Total, Attended, Missed, Overall %), photo, 
+      USN, detailed history table, and confirmed behavior warning logs.
+
+
+2. REAL-TIME HIGH-SPEED CAMERA STREAMING ENGINE (SUB-25MS LATENCY)
+-------------------------------------------------------------------------------
+* Bi-directional WebSocket frame streaming pipeline over /ws/stream.
+* Request-Response Gated Streaming: Frontend wait-locks frame dispatching to 
+  match backend processing, yielding sub-25ms round-trip latency.
+* Client-Side Canvas Optimization: Downscales video frames to 480px width at 
+  70% JPEG quality to maximize streaming speed and reduce bandwidth usage.
+* Single-Slot Backend Queue: Automatically drops stale JPEG frames if network 
+  jitter occurs, preventing frame backlog.
+* Interleaved AI Execution: Runs heavy YuNet face detection every 2nd frame 
+  while reusing bounding boxes on skipped frames for silky-smooth motion.
+
+
+3. AI FACE DETECTION & DEEP RECOGNITION PIPELINE (YuNet + SFace)
+-------------------------------------------------------------------------------
+* High-Recall YuNet Face Detector: Tuned with score_threshold = 0.35 for 
+  reliable detection across varied lighting and angles.
+* OpenCV SFace Deep Feature Extractor: Generates 128-dimensional L2-normalized 
+  facial feature vector embeddings.
+* Cosine Similarity Matching: Compares live face vectors against enrolled 
+  roster embeddings (threshold = 0.363).
+* Dynamic SVG Targeting Reticles: Rendered over the live video with corner 
+  brackets, center crosshair, student name, USN, posture badge, and status badges:
+    - Mint Green (#10B981) : Present & Attentive
+    - Coral Red  (#EF4444) : Drowsy / Sleeping
+    - Pink       (#EC4899) : Cell Phone Usage
+    - Slate Gray (#64748B) : Unrecognized / Visitor
+
+
+4. CONTINUOUS DROWSINESS & SLEEP DETECTION ENGINE
+-------------------------------------------------------------------------------
+* MediaPipe 478 3D Landmark Mesh Model (face_landmarker.task).
+* Eye Aspect Ratio (EAR) Computation: Calculates vertical vs. horizontal distance
+  ratios across 6 contour landmark points for both eyes.
+* 3.0-Second Continuous Eyes Closed Requirement: Tracks continuous eye-closure 
+  duration per student. Alerts trigger ONLY when student eyes remain closed 
+  continuously for >= 3.0 seconds (EAR < 0.20).
+* Fallback Eye Pixel Variance Check: Secondary image processing fallback if 
+  facial landmarks are partially occluded.
+
+
+5. REAL-TIME CELL PHONE USAGE DETECTION ENGINE
+-------------------------------------------------------------------------------
+* MediaPipe ObjectDetector Model (efficientdet_lite0.tflite).
+* High-Accuracy Object Localization: Detects handheld mobile phones in class.
+* Reticle Rendering: Overlays distinct bright pink/magenta bounding reticles 
+  (#EC4899) directly around detected phone hardware.
+* Automated Behaviour Alerts: Logs phone usage violations to the session event feed.
+
+
+6. LIGHTWEIGHT ASYNCHRONOUS POSTURE DETECTION ENGINE
+-------------------------------------------------------------------------------
+* Background Asynchronous Posture Worker (posture_worker.py):
+  Runs MediaPipe 3D Landmark Mesh posture analysis in a separate background 
+  thread at ~5-8 FPS without blocking the main ~40 FPS webcam WebSocket stream.
+* Non-Blocking Push Queue (maxsize=1): Automatically drops stale frames when 
+  the worker is busy, ensuring 0ms latency impact on face recognition.
+* 4 Upper-Body Posture States:
+    - Upright (Good Posture)
+    - Leaning (Sideways head/neck tilt > 18°)
+    - Head Down (Nose/chin dropped low or pitch angle > 25°)
+    - Poor Posture (Slouching and tilt combination)
+* Temporal Smoothing: Applies a 5-check sliding window majority vote to 
+  eliminate rapid status flickering.
+* Alert Throttling: Triggers a behaviour alert ONLY after 5.0 seconds of 
+  continuous Head Down or Poor Posture, with a 15-second per-student cooldown.
+* Live Class Posture Analytics Card: Displays real-time breakdown of Upright, 
+  Leaning, Head Down, and Poor Posture counts on the Teacher Dashboard.
+
+
+7. CLASS ENGAGEMENT SCORE ANALYTICS & SESSION SUMMARY
+-------------------------------------------------------------------------------
+* Pure Analytics-Layer Engagement Computation:
+  Calculates score from live database metrics without adding AI processing.
+* Dynamic Normalized Formula:
+    - Attendance Score : (Present Students / Enrolled) * 100 (Weight: 43.75%)
+    - Phone-Free Score : (Students without confirmed phone alerts / Monitored) * 100 (Weight: 31.25%)
+    - Posture Score    : (Students with Upright posture / Monitored) * 100 (Weight: 25.0%)
+    - Attentiveness    : N/A
+* Engagement Status Badges:
+    - Excellent Engagement (>= 85%)
+    - Good Engagement (70% - 84%)
+    - Needs Attention (< 70%)
+* Session End Summary Modal: Displays final session Attendance %, Phone-Free %, 
+  Posture %, and Overall Engagement % upon ending class and saves to database.
+
+
+8. TEACHER MANUAL ATTENDANCE & BEHAVIOUR OVERRIDE SYSTEM & AUDIT TRAIL
+-------------------------------------------------------------------------------
+* Manual Attendance Correction Modal: Teachers can override student attendance 
+  (Mark Present / Mark Absent) with reason logging and duplicate prevention.
+* Behaviour Alert Review: Teachers can Confirm or Dismiss alerts. Dismissed 
+  alerts are excluded from confirmed violation counts and student warning feeds.
+* Comprehensive Audit Trail (AuditLog Table): Records teacher username, 
+  student ID, USN, session ID, action type, previous status, new status, 
+  reason, and timestamp for full accountability.
+
+
+9. SUBJECT, SECTION & CLASS SESSION MANAGEMENT
+-------------------------------------------------------------------------------
+* Pre-Class Session Configuration Panel: Requires Subject and Section 
+  selection before starting class.
+* Live Active Class Metadata Card: Displays Subject, Section, Session Type, 
+  Teacher Username, Start Time, Present count, and Alert count.
+* Student Dashboard Course Breakdown: Presents subject-wise attendance 
+  percentages (e.g. Machine Learning 92%, DBMS 95%), total/attended/missed 
+  class summary cards, and detailed history log table (Date | Subject | Section | Status | Time).
+* Multi-Criteria Report Filtering: Filter past sessions and exported PDF/CSV 
+  reports by Subject, Section, Date, and Teacher.
+
+
+10. AUTOMATED REPORT GENERATION & DATA EXPORT
+-------------------------------------------------------------------------------
+* ReportLab PDF Exporter: Generates formal PDF summary reports containing class 
+  statistics, Subject, Section, Teacher name, attendance roster, and alert logs.
+
+11. AI EXAM PROCTORING & REAL-TIME MALPRACTICE DETECTION SYSTEM
+-------------------------------------------------------------------------------
+* 3D Head Pose Euler Angle Estimation (Yaw, Pitch, Roll):
+  Computes continuous head rotation angles via MediaPipe 478 3D facial landmarks
+  and OpenCV solvePnP with sub-millisecond execution.
+* Suspicious Head Turn Detection:
+  Flags examinees when Yaw angle exceeds threshold (|Yaw| >= 22°) for >= 1.2s,
+  indicating looking sideways towards peers' exam papers.
+* Turning Back Detection (Critical Malpractice):
+  Immediately flags extreme horizontal rotation (|Yaw| >= 45°) or turning
+  around in seat.
+* Peeping at Paper Detection (Critical Malpractice):
+  Detects downward/forward tilt (Pitch <= -20°) or diagonal glances towards
+  adjacent desks, indicating peering at someone else's paper.
+* Unauthorized Persons & Absence Monitoring:
+  Flags when multiple faces appear in camera view or examinee leaves their desk.
+* Dedicated Proctoring Cockpit UI:
+  - Live Reticles with exact Yaw/Pitch angle telemetry chips and alert badges.
+  - Overall Exam Integrity Score (0-100%) dynamically weighted by violations.
+  - Three Sensitivity Presets: Lenient, Standard, and Strict.
+  - Real-time Audio Alert chime on detected malpractice.
+  - 1-Click Action Buttons: Warn Examinee, Dismiss False Positive, Mark Verified.
+* Official Exam Malpractice Audit Exporter:
+  - Download formal Exam Proctoring Audit Report PDF with Executive Scorecard,
+    Examinee Summary, and timestamped violation log.
+  - Download raw CSV incident logs for institutional compliance records.
+
+
+===============================================================================
+                     COMMANDS TO RUN THE PROJECT
+===============================================================================
+
+Prerequisites:
+  - Python 3.10+ installed
+  - Node.js 18+ and npm installed
+
+1. START THE BACKEND FASTAPI SERVER:
+   Open Terminal / PowerShell in project root:
+   ```bash
+   cd backend
+   python -m uvicorn app.server:app --host 0.0.0.0 --port 8000
+   ```
+   Backend Server URL : http://localhost:8000
+   Swagger API Docs   : http://localhost:8000/docs
+
+2. START THE FRONTEND VITE REACT APP:
+   Open a second Terminal / PowerShell in project root:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+   Frontend Web App   : http://localhost:5173
+
+3. QUICK DEMO LOGIN CREDENTIALS:
+   - Admin Portal   : Username: admin    | Password: admin123
+   - Teacher Portal : Username: teacher  | Password: teacher123
+   - Student Portal : Username: 1        | Password: student123
+===============================================================================

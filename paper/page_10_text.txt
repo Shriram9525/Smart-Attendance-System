@@ -1,0 +1,127 @@
+and should not be relied on to resist a photograph or video
+replay.
+VIII. F UTURE WORK
+The most useful improvements are, in order: person-level
+phone association; a minimum-persistence rule with simple
+tracking before an attendance record is created, for example
+requiring Nmin recognitions within a window; multi-image
+enrolment with a consent record; encryption at rest and au-
+thentication of the video channel; one landmark pass per frame
+instead of one per face; and calibration of every threshold on
+labelled data. Further out are multi-camera rooms for larger
+lecture halls, liveness checks against photo spoofing, and an
+optional edge deployment so that only events leave the room.
+Implementation addition. Several items above are already
+partly addressed in the delivered codebase and can be read
+alongside this list rather than in place of it: a multi-image
+enrolment path (up to 20 samples per student) and a consen-
+sus/persistence rule for attendance (Section III-D) are imple-
+mented; phone attribution is partly person-level via the per-
+face overlap score (Section III-F2); and a configurable data-
+retention schedule exists (Section VI-D), though automatic
+enforcement and at-rest encryption were not confirmed. The
+remaining priorities specific to the additional material in this
+paper are: replacing the synthetically trained fusion network
+with one trained on labelled classroom data; completing or
+removing the FaceNet fallback stub; wiring TIER 3 red-
+mark alerts to the same parent-notification path as the inat-
+tention/absence rules; deriving confusion spikes from live
+detections rather than recorded summaries; and validating the
+attire and ambient-noise cues before relying on them.
+IX. C ONCLUSION
+We have described a prototype that obtains attendance and a
+small set of attention cues from one webcam stream using only
+pretrained, CPU-friendly models, and that exposes the results
+through role-based dashboards with teacher override and an
+audit trail. The design choices that matter most in practice are
+the staggered execution of models, the separation of posture
+analysis into a background thread, and keeping the teacher in
+the decision loop. The prototype also has clear weaknesses,
+notably frame-level phone attribution, single-frame identity
+decisions and missing consent and encryption controls, and
+its accuracy has yet to be measured. The evaluation protocol
+of Section V is intended to close that gap before any use with
+real students.
+Implementation addition. The accompanying delivered
+codebase (ClassInsights) substantially extends this picture: an
+ArcFace-led identification backend with graceful fallbacks, a
+five-class behaviour taxonomy fused through a per-student
+temporal baseline engine, an attendance consensus rule, a
+tiered alert system reaching parents for the two rules it covers,
+a student-facing explanation endpoint, and consent, JWT, rate-
+limiting, audit and retention safeguards beyond those in the
+original prototype. The specific gaps that remain — a syn-
+thetically trained fusion component, an incomplete red-mark-
+to-parent-notification link, at-rest encryption not yet covering
+stored embeddings and photographs, unvalidated attire/noise
+cues, and an evaluation that has yet to be run — are detailed
+in Section VII and should guide the next round of work.
+REFERENCES
+[1] J. Whitehill, Z. Serpell, Y .-C. Lin, A. Foster, and J. R. Movellan, “The
+faces of engagement: Automatic recognition of student engagement from
+facial expressions,” IEEE Trans. Affect. Comput. , vol. 5, no. 1, pp. 86–
+98, Jan.–Mar. 2014.
+[2] J. F. Grafsgaard, J. B. Wiggins, K. E. Boyer, E. N. Wiebe, and
+J. C. Lester, “Automatically recognizing facial expression: Predicting
+engagement and frustration,” in Proc. 6th Int. Conf. Educ. Data Mining
+(EDM), 2013.
+[3] W. Zhao, R. Chellappa, P. J. Phillips, and A. Rosenfeld, “Face recog-
+nition: A literature survey,” ACM Comput. Surv. , vol. 35, no. 4, pp.
+399–458, Dec. 2003.
+[4] T. Ahonen, A. Hadid, and M. Pietik ¨ainen, “Face description with local
+binary patterns: Application to face recognition,” IEEE Trans. Pattern
+Anal. Mach. Intell. , vol. 28, no. 12, pp. 2037–2041, Dec. 2006.
+[5] F. Schroff, D. Kalenichenko, and J. Philbin, “FaceNet: A unified
+embedding for face recognition and clustering,” in Proc. IEEE Conf.
+Comput. Vis. Pattern Recognit. (CVPR) , 2015, pp. 815–823.
+[6] J. Deng, J. Guo, N. Xue, and S. Zafeiriou, “ArcFace: Additive angular
+margin loss for deep face recognition,” in Proc. IEEE/CVF Conf.
+Comput. Vis. Pattern Recognit. (CVPR) , 2019, pp. 4690–4699.
+[7] Y . Zhong, W. Deng, J. Hu, D. Zhao, X. Li, and D. Wen, “SFace:
+Sigmoid-constrained hypersphere loss for robust face recognition,” IEEE
+Trans. Image Process., vol. 30, 2021, doi: 10.1109/TIP.2020.3048632.
+[8] S. Chintalapati and M. V . Raghunatha Reddy, “Automated attendance
+management system based on face recognition algorithms,” in Proc.
+IEEE Int. Conf. Comput. Intell. Comput. Res. (ICCIC) , 2013.
+[9] S. Lukas, A. R. Mitra, R. I. Desanti, and D. Krisnadi, “Student
+attendance system in classroom using face recognition technique,” in
+Proc. Int. Conf. Inf. Commun. Technol. Converg. (ICTC) , 2016.
+[10] P. Viola and M. Jones, “Rapid object detection using a boosted cascade
+of simple features,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit.
+(CVPR), vol. 1, 2001, pp. I-511–I-518.
+[11] K. Zhang, Z. Zhang, Z. Li, and Y . Qiao, “Joint face detection and
+alignment using multitask cascaded convolutional networks,” IEEE
+Signal Process. Lett. , vol. 23, no. 10, pp. 1499–1503, Oct. 2016.
+[12] W. Liu et al., “SSD: Single shot multibox detector,” in Proc. Eur. Conf.
+Comput. Vis. (ECCV) , 2016, pp. 21–37.
+[13] J. Redmon, S. Divvala, R. Girshick, and A. Farhadi, “You only look
+once: Unified, real-time object detection,” in Proc. IEEE Conf. Comput.
+Vis. Pattern Recognit. (CVPR) , 2016, pp. 779–788.
+[14] W. Wu, H. Peng, and S. Yu, “YuNet: A tiny millisecond-level face
+detector,” Mach. Intell. Res. , vol. 20, no. 5, pp. 656–665, 2023.
+[15] T. Soukupov ´a and J. ˇCech, “Real-time eye blink detection using facial
+landmarks,” inProc. 21st Comput. Vis. Winter Workshop (CVWW), 2016.
+[16] E. Murphy-Chutorian and M. M. Trivedi, “Head pose estimation in
+computer vision: A survey,” IEEE Trans. Pattern Anal. Mach. Intell. ,
+vol. 31, no. 4, pp. 607–626, Apr. 2009.
+[17] Y . Kartynnik, A. Ablavatski, I. Grishchenko, and M. Grundmann, “Real-
+time facial surface geometry from monocular video on mobile GPUs,”
+arXiv:1907.06724, 2019.
+[18] C. Lugaresi et al., “MediaPipe: A framework for building perception
+pipelines,” arXiv:1906.08172, 2019.
+[19] OpenCV Zoo, “A model zoo for OpenCV DNN,” GitHub repository.
+[Online]. Available: https://github.com/opencv/opencv zoo
+[20] M. Tan, R. Pang, and Q. V . Le, “EfficientDet: Scalable and efficient ob-
+ject detection,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
+(CVPR), 2020, pp. 10781–10790.
+[21] Regulation (EU) 2016/679 of the European Parliament and of the
+Council (General Data Protection Regulation), 2016.
+[22] Digital Personal Data Protection Act, 2023, Government of India.
+[23] G. Mai, K. Cao, P. C. Yuen, and A. K. Jain, “On the reconstruction
+of face images from deep face templates,” IEEE Trans. Pattern Anal.
+Mach. Intell., vol. 41, no. 5, pp. 1188–1202, May 2019.
+[24] J. Buolamwini and T. Gebru, “Gender shades: Intersectional accuracy
+disparities in commercial gender classification,” in Proc. Mach. Learn.
+Res. (Conf. Fairness, Accountability, Transparency) , vol. 81, 2018, pp.
+77–91.
+

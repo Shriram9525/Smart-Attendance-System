@@ -1,0 +1,129 @@
+TABLE X
+SAFEGUARDS : PRESENT STATUS OF THE PROTOTYPE .
+Safeguard Status
+Role-based access (ad-
+min, teacher, student)
+Implemented
+Salted password hash-
+ing, password policy
+Implemented (PBKDF2,
+100 000 iterations)
+Audit log of atten-
+dance and alert over-
+rides
+Implemented; reads of biomet-
+ric data are not logged
+Teacher review of at-
+tendance
+Possible through override
+Consent capture and
+revocation
+Not implemented
+Encryption of embed-
+dings and photos at
+rest
+Not implemented (JSON in
+SQLite; files on disk)
+Authentication of the
+video WebSocket
+Not implemented
+Restricted cross-origin
+policy
+Not implemented (all origins
+allowed)
+Secrets and initial ac-
+counts
+Development defaults present;
+must be replaced
+Deletion of a student’s
+data
+Record deleted; stored photo
+file is not
+Transport encryption Depends on deployment (TLS)
+C. Bias and error
+Recognition accuracy has been shown to vary across de-
+mographic groups [24], [25]. A threshold chosen on one
+population may not suit another, and the false-accept and false-
+reject rates of Section V should be reported per group where
+the cohort allows.
+D. Current state of the safeguards
+Table IX states plainly which safeguards the prototype
+already has and which are missing. Several are required before
+use with real students.
+Implementation addition. Since Table IX was written,
+the accompanying codebase ( security.py and the
+web application’s auth layer) has also added: role-based
+access extended to a fourth role, parent; JWT-based
+authentication with 60-minute access / 7-day refresh expiry
+for the computer-vision service and jose/bcrypt-based
+JWT authentication for the web application; a consent
+model ( consentGiven flag and /consent GET/POST
+endpoints) and a require_consent dependency that
+can gate an endpoint on a named consent type; symmetric-
+cipher helper functions ( encrypt_data/decrypt_data)
+and a PII-hashing helper, used selectively rather than for
+every stored field; rate limiting (100 requests per 60 s per
+key) with accompanying middleware; a configurable data-
+retention schedule (30 days general, 90 days face data) and a
+schedule_data_deletion/delete_user_data
+pair of functions; and a student-facing
+/behaviors/{id}/explain endpoint (Section III-
+F) that gives transparency into why a specific flag was raised.
+Encryption of embeddings and photographs at rest in the
+database, and a fully restricted cross-origin policy, were not
+confirmed to be in place and remain open, consistent with
+Table IX above.
+VII. L IMITATIONS
+Phone attribution. A detected phone is not linked to a per-
+son, so one phone anywhere in view marks every recognised
+face as phone usage. This inflates phone alerts in multi-student
+scenes and also depresses the engagement index. Associating
+phones with the nearest face or hand region is the first fix to
+make.
+Identity decisions. Attendance is recorded on a single
+recognised frame, with no tracking across frames, and the
+cosine threshold is lower than the reference value; the one-
+student rule at 0.20 is lower still. Together these raise the
+risk of false-present marks. Each student is enrolled from one
+photograph, so changes in pose, lighting or glasses are not
+covered.
+Scale. The landmark model is limited to five faces per call
+and is invoked once for each face, so drowsiness and posture
+are only reliable for small groups; for additional faces the
+fallbacks are weaker. Frame handling in the WebSocket loop
+is sequential, and CPU-bound work inside the handler can
+delay other requests. The enrolled-student count is global, not
+per section or course.
+Heuristic thresholds. The EAR, posture and engagement
+parameters are hand-set and uncalibrated. The vertical-position
+rule for head-down depends on camera placement, since a
+camera aimed so that students sit low in the frame will trigger
+it. Glasses, hair and extreme viewing angles affect landmark
+quality.
+Stored index. The end-of-session engagement value stored
+by the server omits posture, as noted in Section III-H.
+Evidence. No accuracy or latency results are reported yet
+(Section V).
+Implementation addition — further limitations observed in
+the delivered codebase. The phone-attribution limitation above
+is partly addressed by the per-face overlap score of Section III-
+F2, though this has not itself been measured against ground
+truth, and the pitch-only fallback can still fire without a visible
+device. The small fusion classifier used for ambiguous frames
+(Section III-F) was trained on synthetic cue ranges rather
+than on labelled classroom footage, so the “only pretrained
+models” framing above no longer describes this one com-
+ponent precisely. The FaceNet fallback path of Section III-
+C is currently a non-operational stub. TIER 2/TIER 3 red-
+mark alerts (Section III-G) surface on the teacher dashboard
+but do not themselves trigger a parent e-mail, unlike the
+separately evaluated inattention- and absence-threshold rules.
+The ConfusionSpike data referenced in Section III-H is
+currently populated from recorded behaviour data and the
+demonstration-data generator rather than from a live, per-
+topic confusion detector. The attire/collar cue and the stand-
+alone diagnostic client’s ambient-noise monitor (Section III-
+F) have not been validated and are not wired into any stored
+record. The /liveness-check endpoint of Section III-C
+is a heuristic eye-openness signal, not an anti-spoofing model,
+

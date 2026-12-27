@@ -1,0 +1,108 @@
+TABLE III
+MAIN DATABASE ENTITIES (SQL ITE VIA SQLA LCHEMY ).
+Table Principal content
+users username, password hash, role (admin
+/ teacher / student)
+students name, roll number, 128-d embed-
+ding (JSON), photo path, student and
+guardian e-mail
+sessions subject, section, type, teacher,
+start/end, counts, attendance, phone-
+free and engagement percentages
+attendance records session, student, first/last seen, status
+behaviour events session, student, type (phone, drowsi-
+ness, posture), posture label, duration,
+confidence, status
+audit logs actor, action, previous/new value, rea-
+son, time
+email logs recipient kind, outcome, dry-run flag,
+sender
+dashboard labels E ≥ 85 as excellent, 70–84 as good and
+below 70 as needs attention. At the end of a session, the
+server currently stores a two-term variant, (A+ F )/2, without
+the posture term; aligning the stored value with Eq. (4) is
+straightforward and listed as pending work.
+Implementation addition. Alongside Eq. (4), the delivered
+session-summary dashboard additionally reports a simpler,
+directly computed engagement score: the share of present
+students who recorded no behaviour incident at all during the
+session, expressed as a percentage, together with a confusion-
+spike summary (count, average confusion score, teacher-
+tagged topics) and a ranked list of the five students with the
+most accumulated red marks for the same session.
+H. Data model, reports and access
+Table III lists the stored entities. Three roles are supported:
+administrators manage users and enrolment, teachers run ses-
+sions, review alerts, override records and export reports, and
+students log in to see their own attendance. Session reports are
+produced as PDF (ReportLab) or CSV , and can be e-mailed to
+the student and to a guardian through SMTP. When no SMTP
+account is configured, the system writes each message to disk
+as an HTML file instead of sending it, and each attempt, sent
+or not, is recorded in email_logs.
+Implementation addition (roles and reporting). The de-
+livered web application additionally supports a fourth role,
+parent, linked to a student account, who can see that child’s
+attendance and behaviour summary and receives the e-mail
+alerts of Section III-G; the student role additionally has access
+to the flag-explanation endpoint of Section III-F. CSV export
+and a weekly PDF analytics report are available from the
+dashboard, and a demonstration-data generator seeds realistic
+attendance and behaviour records under one of four presets
+(normal, disruptive, confusion-heavy, exam) using a seeded
+pseudo-random generator for reproducibility, with every gen-
+erated record flagged by a test-mode marker so it is never
+shown to students or parents mixed with real data.
+Implementation addition — additional entities. The
+delivered Next.js/Prisma data layer organises the same
+information differently and adds several entities not present
+in the table above: Subject, ClassSession (with
+branch/section and exam-/test-mode flags), FaceEmbedding
+(embedding bytes, reference photo path, model version),
+Alert (tier, type, message, justification, resolution tag,
+notified-via, resolved-by), ConfusionSpike (timestamp,
+topic/slide marker, confusion score, affected count) and
+SystemSetting (the key/value store behind every
+administrator-configurable threshold referenced in this
+paper). AttendanceRecord and BehaviorRecord
+play the roles of attendance_records and
+behaviour_events above; a dedicated email_logs
+table is not present in this data layer, its role being served
+by the notified-via outcome recorded directly on each
+Alert.
+IV. I MPLEMENTATION
+A. Technology stack
+The front end is a single-page application written in React
+18 with Vite and Tailwind CSS. The back end is Python with
+FastAPI and Uvicorn; live video analysis uses OpenCV for im-
+age handling and for the YuNet/SFace ONNX models, and Me-
+diaPipe for the landmark and object-detection models. NumPy
+handles array work, SQLAlchemy 2 provides the ORM over
+SQLite, and ReportLab produces PDF files. Authentication
+uses HMAC-SHA256-signed bearer tokens with a seven-day
+lifetime, and passwords are stored with salted PBKDF2-
+HMAC-SHA256 (100 000 iterations). New passwords must
+have at least eight characters with upper-case, lower-case, digit
+and special characters.
+Implementation addition. The delivered project’s web front
+end is in fact built as a Next.js 16 application (App
+Router, TypeScript), styled with Tailwind CSS and a small
+shadcn/ui-based component set, with Zustand for client
+state and TanStack Query for server-state caching, and its
+own back end implemented as Next.js API routes over
+Prisma 2/SQLite rather than a separate SQLAlchemy ser-
+vice; this front end authenticates with JSON Web To-
+kens ( jose) and bcrypt-hashed passwords. The computer-
+vision service remains Python/FastAPI/Uvicorn as above,
+and independently issues its own short-lived JWT access
+tokens (60-minute expiry) and 7-day refresh tokens under
+an admin/teacher/student/api client role scheme, alongside
+the HMAC-based tokens described above. It additionally ex-
+poses a Prometheus-compatible /metrics endpoint (request
+counts and latency, per-stage inference latency, faces-detected
+and behaviour-detected counters, model-availability gauges)
+and uses a four-worker thread pool for concurrent inference
+calls. The web application reaches the computer-vision service
+only through a server-side proxy route that whitelists fourteen
+named endpoints and their allowed HTTP methods.
+

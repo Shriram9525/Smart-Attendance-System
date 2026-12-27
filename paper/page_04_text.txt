@@ -1,0 +1,109 @@
+cues of Section III-F is likewise capped by an input-width
+setting rather than a fixed every- nth-frame rule; the service
+also runs a four-worker thread pool (Section IV-A) so that
+independent inference calls issued within one request can
+proceed concurrently.
+D. Attendance logic
+While a class session is active, the first time a face is
+recognised the server creates an attendance record containing
+the student, session, subject, section and a first-seen times-
+tamp. Later sightings update only the last-seen timestamp, so
+a student never has two records in one session. A student who
+never produced a record is reported as absent. The attendance
+percentage of a student over a set of sessions is
+Ps = Npresent(s)
+Ntotal(s) × 100, (2)
+and the class attendance of a session is the number of present
+records divided by the number of enrolled students. A teacher
+can overturn any record by marking a student present or absent
+with a written reason; the previous and new values are written
+to the audit log.
+In the present prototype a record is created on the first
+recognised frame, without a minimum-persistence rule. This
+is simple and fast, but a single false match is enough to mark
+the wrong student present. A persistence rule is discussed in
+Section VIII.
+Implementation addition (consensus rule). The delivered
+application additionally implements a configurable consensus
+mechanism intended to close exactly this gap. A student is con-
+firmed present when either (a) they have been sighted at least
+minSightings times (default 2) with at least one sighting at
+or above a minConfidence threshold (default 0.70), or (b)
+a single sighting reaches a strictConfidence threshold
+(default 0.85) and is accepted immediately; a sighting below
+the moderate-confidence floor is rejected (HTTP 422) rather
+than silently recorded. All three values are administrator-
+configurable. The client separately cross-checks a confirmed
+match’s enrolled branch and section against the active session’s
+branch and section, so a student recognised correctly but not
+registered in that particular class is reported as “wrong class”
+rather than marked present.
+E. Behaviour cues
+1) Drowsiness: The MediaPipe Face Landmarker returns
+478 three-dimensional landmarks per face (468 mesh points
+and 10 iris points) [17]; it is configured for at most five faces.
+For each eye, six landmarks p1, . . . , p6 are taken and the eye
+aspect ratio is
+EAR = ∥p2 − p6∥ + ∥p3 − p5∥
+2∥p1 − p4∥ , (3)
+[15], using landmark indices 33, 160, 158, 133, 153, 144 for
+the left eye and 362, 385, 387, 263, 373, 380 for the right
+eye. The two values are averaged. The landmark set whose
+bounding box overlaps the YuNet box most is assigned to the
+face. A student is flagged as drowsy when the mean EAR
+stays below 0.20 continuously for at least 3.0 s. Distances are
+computed on MediaPipe’s normalised image coordinates, so
+the value equals the pixel-space EAR multiplied by the frame’s
+width-to-height ratio (4/3 for the 480 ×360 frames used here).
+The 0.20 threshold should therefore be read in that scale. If no
+landmarks are found for a face, a fallback treats a low grey-
+level standard deviation (below 18) in the eye band of the face
+box as closed eyes.
+2) Phone presence: Phones are detected by EfficientDet-
+Lite0 [20], run through the MediaPipe object detector with a
+score threshold of 0.20 and at most six results; any category
+whose name contains “phone” is kept, and boxes smaller than
+10 px on a side are dropped. The detector sees the whole frame
+and is not tied to a person: in this version, a phone found
+anywhere in the frame marks every recognised face in that
+frame as phone usage. We treat this as the most important
+limitation of the current cue (Section VII).
+Implementation addition. The delivered computer-vision
+service additionally runs a YOLOv8n model (COCO “cell
+phone” class, confidence 0.25) in a persistent subprocess
+communicating over stdin/stdout, throttled to at most once
+every 0.4 s of session time. Unlike the frame-wide attribution
+above, the phone cue this path supplies to the frame scorer
+is a per-face overlap score between the detected phone box
+and that individual’s face/hand region, so that in this path
+a phone held by one student is not automatically attributed
+to every other face in the same frame; a pitch-only fallback
+(pronounced downward head pitch with open eyes and a closed
+mouth) still allows a phone call without a visible device, and a
+temporal confirmation rule requires five continuous seconds of
+supporting evidence (gaps under one second tolerated) before
+the call is published, together with session-wide (2-of-3) and
+per-face (3-of-5) voting windows, all described further below
+and in Table V .
+3) Posture: Posture is derived from landmarks 1 (nose tip),
+152 (chin), 10 (forehead) and 33 and 263 (outer eye corners),
+so it describes head posture rather than the whole upper body.
+The roll angle is arctan(|∆y|/|∆x|) of the line between the
+eye corners. The pitch ratio is the nose-to-chin distance divided
+by the forehead-to-chin distance, and a depth term compares
+the nose’s z coordinate with the mean of forehead and chin.
+A face is labelled head down if the pitch ratio is below 0.22,
+the depth term exceeds 18, or the face centre lies below 70%
+of the frame height; it is labelled leaning if the roll exceeds
+18◦ or the eye midpoint is displaced from the box centre by
+more than 25% of the box width. Both conditions together
+give poor posture; otherwise the label is upright. Raw labels
+are smoothed by a majority vote over the last five checks, and
+a return to upright requires at least three upright checks in the
+window. An alert is logged when head-down or poor posture
+persists for 5 s, with a 15 s cool-down per student. The reported
+posture confidence is a heuristic function of the roll angle,
+clipped to [0.75, 0.98], and is not a calibrated probability.
+4) Per-face status: Each face receives one status, with
+priority drowsy, then phone, then present, and an attentive/not-
+

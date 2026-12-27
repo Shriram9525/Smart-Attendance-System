@@ -1,0 +1,102 @@
+IV. I MPLEMENTATION
+A. Technology stack
+The front end is a single-page application written in React
+18 with Vite and Tailwind CSS. The back end is Python with
+FastAPI and Uvicorn; live video analysis uses OpenCV for im-
+age handling and for the YuNet/SFace ONNX models, and Me-
+diaPipe for the landmark and object-detection models. NumPy
+handles array work, SQLAlchemy 2 provides the ORM over
+SQLite, and ReportLab produces PDF files. Authentication
+uses HMAC-SHA256-signed bearer tokens with a seven-day
+lifetime, and passwords are stored with salted PBKDF2-
+HMAC-SHA256 (100 000 iterations). New passwords must
+have at least eight characters with upper-case, lower-case, digit
+and special characters.
+Implementation addition. The delivered project’s web front
+end is in fact built as a Next.js 16 application (App
+Router, TypeScript), styled with Tailwind CSS and a small
+shadcn/ui-based component set, with Zustand for client
+state and TanStack Query for server-state caching, and its
+own back end implemented as Next.js API routes over
+Prisma 2/SQLite rather than a separate SQLAlchemy ser-
+vice; this front end authenticates with JSON Web To-
+kens ( jose) and bcrypt-hashed passwords. The computer-
+vision service remains Python/FastAPI/Uvicorn as above,
+and independently issues its own short-lived JWT access
+tokens (60-minute expiry) and 7-day refresh tokens under
+an admin/teacher/student/api client role scheme, alongside
+the HMAC-based tokens described above. It additionally ex-
+poses a Prometheus-compatible /metrics endpoint (request
+counts and latency, per-stage inference latency, faces-detected
+and behaviour-detected counters, model-availability gauges)
+and uses a four-worker thread pool for concurrent inference
+calls. The web application reaches the computer-vision service
+only through a server-side proxy route that whitelists fourteen
+named endpoints and their allowed HTTP methods.
+
+=== PAGE 7 ===
+TABLE IV
+PRETRAINED MODELS USED .
+Task Model file Runtime Published
+benchmark (by
+maintainers)
+Face detec-
+tion
+YuNet
+2023mar
+(ONNX) [14]
+OpenCV
+DNN
+WIDER Face AP:
+0.884 easy, 0.866
+medium, 0.750 hard
+Face recog-
+nition
+SFace
+2021dec
+(ONNX) [7]
+OpenCV
+DNN
+LFW accuracy 0.994
+Landmarks Face
+Landmarker
+(.task) [17]
+MediaPipe –
+Phone
+detection
+EfficientDet-
+Lite0
+(TFLite)
+[20]
+MediaPipe –
+B. Models
+Table IV lists the four pretrained models. None of them was
+trained or fine-tuned for this work. The benchmark figures
+quoted for YuNet and SFace are those published by the
+OpenCV Zoo maintainers on their own datasets [19]; they
+say nothing about performance in a real classroom with this
+camera, and they should not be confused with results of this
+study. According to the same source, the SFace ONNX file is
+a MobileFaceNet network trained with the SFace loss.
+Implementation addition. The delivered codebase addi-
+tionally makes available: an ArcFace embedding backend
+via insightface’s buffalo_l bundle (ONNX, CPU)
+for face detection and recognition together, used preferen-
+tially over the YuNet/SFace pair above; a YOLOv8n model
+(ultralytics) [13] for phone detection, used alongside
+EfficientDet-Lite0; a pose-landmarker (lite) MediaPipe model
+supporting the solvePnP head-pose estimate of Section II-C;
+and the small fusion multilayer perceptron of Section III-
+F ( behavior_mlp.pth), which — unlike every model
+in Table IV — was trained specifically for this project, on
+synthetically generated cue ranges rather than on classroom
+data.
+C. Parameters
+Table V collects the thresholds in force. All were set by hand
+during development and none has yet been tuned on labelled
+classroom data.
+Implementation addition — further parameters in use. The
+delivered build additionally exposes the operating values in
+Table VI below, governing the ArcFace path, the attendance
+consensus rule, the expanded behaviour taxonomy, the alerting
+system and the platform’s security posture.

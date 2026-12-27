@@ -1,0 +1,139 @@
+TABLE IV
+PRETRAINED MODELS USED .
+Task Model file Runtime Published
+benchmark (by
+maintainers)
+Face detec-
+tion
+YuNet
+2023mar
+(ONNX) [14]
+OpenCV
+DNN
+WIDER Face AP:
+0.884 easy, 0.866
+medium, 0.750 hard
+Face recog-
+nition
+SFace
+2021dec
+(ONNX) [7]
+OpenCV
+DNN
+LFW accuracy 0.994
+Landmarks Face
+Landmarker
+(.task) [17]
+MediaPipe –
+Phone
+detection
+EfficientDet-
+Lite0
+(TFLite)
+[20]
+MediaPipe –
+B. Models
+Table IV lists the four pretrained models. None of them was
+trained or fine-tuned for this work. The benchmark figures
+quoted for YuNet and SFace are those published by the
+OpenCV Zoo maintainers on their own datasets [19]; they
+say nothing about performance in a real classroom with this
+camera, and they should not be confused with results of this
+study. According to the same source, the SFace ONNX file is
+a MobileFaceNet network trained with the SFace loss.
+Implementation addition. The delivered codebase addi-
+tionally makes available: an ArcFace embedding backend
+via insightface’s buffalo_l bundle (ONNX, CPU)
+for face detection and recognition together, used preferen-
+tially over the YuNet/SFace pair above; a YOLOv8n model
+(ultralytics) [13] for phone detection, used alongside
+EfficientDet-Lite0; a pose-landmarker (lite) MediaPipe model
+supporting the solvePnP head-pose estimate of Section II-C;
+and the small fusion multilayer perceptron of Section III-
+F ( behavior_mlp.pth), which — unlike every model
+in Table IV — was trained specifically for this project, on
+synthetically generated cue ranges rather than on classroom
+data.
+C. Parameters
+Table V collects the thresholds in force. All were set by hand
+during development and none has yet been tuned on labelled
+classroom data.
+Implementation addition — further parameters in use. The
+delivered build additionally exposes the operating values in
+Table VI below, governing the ArcFace path, the attendance
+consensus rule, the expanded behaviour taxonomy, the alerting
+system and the platform’s security posture.
+V. E VALUATION PROTOCOL
+A. Status
+This version does not report measured accuracy or latency.
+We prefer to leave the result tables unfilled rather than quote
+figures from model documentation or from informal trials.
+TABLE V
+OPERATING PARAMETERS USED BY THE PROTOTYPE .
+Parameter Value
+YuNet score / NMS / top-
+K
+0.35 / 0.30 / 5000
+SFace cosine threshold τ 0.28 (0.20 if one
+student enrolled)
+EAR threshold, duration 0.20, 3.0 s
+Phone score threshold,
+max results
+0.20, 6
+Head-down: pitch ratio /
+depth / vertical position
+<0.22 / >18 /
+>70% of height
+Leaning: roll / lateral off-
+set
+>18◦ / >25% of
+box width
+Posture smoothing, alert,
+cool-down
+5-check majority,
+5 s, 15 s
+Event de-duplication
+(drowsiness, phone)
+5 s per student and
+type
+Client frame width, JPEG
+quality, interval
+480 px, 0.70, 90 ms
+Faces per landmark call 5
+Entries marked TBM (to be measured) are to be replaced with
+measurements from the procedure below.
+B. Procedure
+A cohort of N consenting students is enrolled with one
+photograph each, as in normal use. Several classroom sessions
+are then recorded under realistic lighting and seating, and
+two annotators label, for each student, presence and the start
+and end of every drowsiness, phone and head-down interval;
+disagreements are resolved by discussion, and agreement
+between annotators is reported. The system is run on the
+recordings with the parameters of Table V , and the following
+are computed.
+Identification. For the similarity threshold τ swept over
+a range, the true-accept and false-accept rates over all face–
+roster comparisons, with the operating point chosen from the
+resulting curve instead of by hand.
+Attendance. Per-session exact-match accuracy of the
+present set, and per-student false-present and false-absent
+counts.
+Behaviour cues. Precision, recall and F1 of each cue
+measured over annotated intervals,
+P = T P
+T P + F P , R = T P
+T P + F N , F 1 = 2P R
+P + R . (5)
+Phone detection is scored twice: once at frame level (is a phone
+visible) and once at student level (is the flagged student the
+one using it), because the current system cannot distinguish
+the two.
+Efficiency. Mean and 95th-percentile per-stage time, the
+end-to-end round-trip time reported by the client, and the
+achieved processing rate, on stated hardware and with a stated
+number of faces in view.
+Implementation addition. Annotation and the Preci-
+sion/Recall/F1 procedure above extend directly to the two
+additional behaviour classes TALKATIVE and CONFUSION
+

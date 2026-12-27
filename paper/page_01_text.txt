@@ -1,0 +1,99 @@
+Smart Attendance and Behaviour Monitoring in
+Classrooms Using Lightweight Face Recognition
+and Landmark-Based Attention Cues
+[Author Name 1]
+Department of Computer Engineering
+[Institution Name]
+[City, Country]
+[author1@institution.edu]
+[Author Name 2]
+Department of Computer Engineering
+[Institution Name]
+[City, Country]
+[author2@institution.edu]
+[Guide / Supervisor Name]
+Department of Computer Engineering
+[Institution Name]
+[City, Country]
+[guide@institution.edu]
+Abstract—Roll-call attendance consumes lecture time, invites
+proxy marking, and says nothing about whether a student who
+is present in the room is actually paying attention. This paper
+presents the design and implementation of a web-based classroom
+monitoring prototype that derives both attendance and a small
+set of behaviour cues from a single webcam stream. A browser
+client sends downscaled JPEG frames over a WebSocket to a
+Python/FastAPI server. The server identifies students with the
+YuNet face detector and the SFace embedding model, both exe-
+cuted through OpenCV , and then screens every recognised face
+for eye closure (eye aspect ratio from MediaPipe face landmarks),
+head-down or leaning posture (landmark geometry), and mobile-
+phone presence (EfficientDet-Lite0). Results are stored in SQLite
+and shown on role-based dashboards for administrators, teachers
+and students; teachers can override attendance and dismiss
+alerts, and every override is written to an audit log. Reports
+are exported as PDF or CSV and can be e-mailed to students
+and guardians. Only pretrained models are used. We describe
+the architecture, the frame-scheduling strategy that keeps the
+pipeline responsive on commodity hardware, the decision rules
+and thresholds actually used, and the data model. We also give an
+evaluation protocol and a candid account of present limitations,
+including frame-level rather than student-level phone attribution
+and the lack of a consent workflow. Measured accuracy figures
+are not reported in this version.
+Implementation update. The accompanying project repository
+(ClassInsights) additionally implements a considerably larger set
+of capabilities than described above: an ArcFace-style deep-
+embedding identification backend with graceful fallbacks, a five-
+class behaviour taxonomy (phone, sleep, talkativeness, confusion,
+boredom) fused from frame-level rules and a small trained
+classifier inside a per-student temporal baseline engine, an
+attendance consensus rule, a three-tier alert system with parent e-
+mail notification, a student-facing flag-explanation endpoint, and
+implemented consent, JWT authentication, rate-limiting, audit
+and data-retention safeguards, all served from a Next.js/Prisma
+web application in front of the FastAPI computer-vision service.
+These additions are detailed in the relevant subsections below and
+do not replace the description above, which remains an accurate
+account of the prototype as originally written.
+Index Terms —face recognition, classroom monitoring, atten-
+dance automation, eye aspect ratio, student engagement, educa-
+tional technology
+I. I NTRODUCTION
+Attendance in most colleges is still recorded by calling out
+names or by passing a sheet around the room. Both habits cost
+teaching time that grows with class size, and both are open
+to proxy marking, in which one student answers or signs for
+an absent friend. As an illustration of the cost, a five-minute
+roll call in a fifty-minute period uses a tenth of the session.
+Even when the register is correct, it records only that a body
+was in the room. A student who is asleep, looking at a phone,
+or slumped over a desk is counted exactly like one who is
+following the lecture.
+Camera-based systems can remove the roll call, and passive
+face recognition does so without tokens or contact. The same
+camera also carries information about attention. Research on
+student engagement has shown that facial and head cues carry
+usable signal about engagement and affect [1], [2], yet in
+practice attendance tools and engagement tools are usually
+built separately. Attendance tools know who is present but
+not what they are doing; engagement analyses often work on
+anonymous frames and cannot feed an individual record.
+This paper describes a prototype that joins the two on one
+video stream and one database. It is deliberately built from
+small, pretrained, CPU-friendly components so that it can
+run on a teacher’s laptop. It is positioned as an aid to the
+teacher: attendance and alerts are suggestions that the teacher
+can confirm or overturn, not decisions taken on the teacher’s
+behalf.
+The contributions are as follows.
+1) An end-to-end, working architecture that links face-
+recognition attendance with three behaviour cues
+(drowsiness, phone presence, head posture) and a
+session-level engagement index, served through role-
+based web dashboards.
+2) A per-frame scheduling scheme that runs the heavier
+models on a staggered cadence and moves posture
+analysis to a background thread, so that the interactive
+stream is not blocked.
+

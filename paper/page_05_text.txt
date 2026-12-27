@@ -1,0 +1,110 @@
+attentive flag follows from it. Posture is displayed and logged
+but does not change this flag. The live attentiveness figure is
+the number of attentive faces divided by the number of faces
+currently seen.
+Implementation addition (expanded taxonomy and temporal
+engine). Beyond the drowsiness/phone/posture cues above, the
+delivered implementation screens every recognised face for
+two further behaviour classes and fuses all of them, together
+with an attentive state, through a temporal, per-student engine:
+• Talkativeness is scored from the mouth-aspect-ratio
+(MAR) signal of Section II-C, high or moderately high
+values indicating speech, combined at the lower band
+with head yaw toward a neighbour.
+• Confusion is scored from the brow-furrow signal of
+Section II-C together with limited head yaw and the
+mouth not open.
+• Boredom is scored from sustained yaw away from the
+front of the room, a pitched-back head with open eyes, or
+a moderate downward pitch combined with a low phone-
+overlap score.
+A frame-level rule set assigns each of the five classes (SLEEP,
+PHONE, TALKATIVE, CONFUSION, BOREDOM) a raw
+score from hand-set thresholds, and a small trained classifier (a
+five-input, 16-unit-hidden-layer multilayer perceptron, trained
+on synthetically generated cue ranges rather than on classroom
+footage) is consulted as a second opinion only when the
+top rule score is below 0.6, so that it arbitrates ambiguous
+frames without diluting a confident rule-based call; a small
+set of hard vetoes then suppresses mutually exclusive classes
+(for example, SLEEP is vetoed when the eyes are clearly
+open), and the top-scoring class is taken by a fixed priority
+order (PHONE > SLEEP > TALKATIVE > CONFUSION
+> BOREDOM > ATTENTIVE).
+When a session identifier is supplied, these per-frame
+calls pass through a temporal behaviour engine rather than
+being published directly. Faces are matched across frames
+by bounding-box overlap and centroid proximity to maintain
+a persistent track per person (up to 24 concurrent tracks,
+forgotten after 3 s unseen). Each track learns an adaptive
+personal baseline (an exponential moving average of mean
+and variance per signal, updated only while the person is
+calm) once it has at least 6 calm samples, and EAR is
+additionally converted to a per-person z-score against this
+baseline before the SLEEP/ATTENTIVE rules are applied, so
+a naturally narrow- or wide-eyed student is judged against their
+own resting state. A hysteresis rule requires two consecutive
+frames to agree before a label change is published; PHONE
+specifically requires five continuous seconds of supporting
+evidence (one-second gap tolerance) before it is surfaced,
+and SLEEP, once published, requires clearly re-opened eyes
+before it is allowed to clear. A drift event is logged when a
+signal departs more than 2.2 standard deviations from a track’s
+baseline, with an 8 s cooldown between events.
+Implementation addition (further optional cues). Two fur-
+ther cues are present in the delivered codebase but do not
+feed the behaviour classes, alerts or engagement index above:
+an attire/collar classifier, which scores a region below the face
+for an apex-centred, double-edged “V” pattern consistent with
+a structured collar and labels it FORMAL above a 0.65 score
+(0.55 in a separate diagnostic client) or INFORMAL other-
+wise; and, in a stand-alone command-line diagnostic camera
+client distributed with the project (not the web dashboard),
+an ambient-noise monitor that samples the microphone and
+flags the overlay when an approximate sound level exceeds a
+configurable threshold (75 dB by default, 65–85 dB adjustable,
+or disabled).
+Implementation addition (explainability). A further end-
+point, /behaviors/{id}/explain, lets a logged-in stu-
+dent retrieve a plain-language account of a specific behaviour
+flag raised against them: what was detected, why it matters, the
+cue combination behind the detection, and a suggested action.
+F . Events, alerts and overrides
+Drowsiness and phone events are written at most once every
+five seconds per student and per event type, increment the
+session alert counter and are pushed to the dashboard. Posture
+events are written by the posture worker under its own cool-
+down. A teacher can dismiss a behaviour alert; the dismissal
+keeps the row but marks it as dismissed, and the action is
+logged together with the reason.
+Implementation addition (tiered alerts and parent notifica-
+tion). The delivered application additionally accumulates a
+small integer red-mark count (1–5, severity-dependent) per
+behaviour incident. Once a student’s running red-mark total
+in a session reaches an administrator-configured limit (5 by
+default) a TIER 2 alert is created on the teacher dashboard,
+and once it reaches twice that limit a TIER 3 alert is created
+flagged for immediate attention; totals below the limit remain
+TIER 1 and are logged without raising an alert. Separately
+from red-mark accumulation, two explicitly evaluated rules
+can trigger a parent e-mail: more than a configurable number
+of inattentive incidents in one session (default 15), and more
+than a configurable number of monthly absences (default
+5); both are idempotent against duplicate alerts and, when
+breached, send through a transactional e-mail provider (or
+log the attempt, with an explicit not-sent outcome, when no
+provider key is configured). A teacher can additionally resolve
+an alert with one of four resolution tags (personal, academic,
+disciplinary, false-positive), recorded, like every override, in
+the audit log.
+G. Engagement index
+The teacher dashboard combines three percentages into a
+single indicator,
+E = 0.4375 A + 0.3125 F + 0.25 S, (4)
+where A is the attendance percentage, F the share of moni-
+tored students without a confirmed phone alert, and S the share
+with upright posture. The weights are 7/16, 5/16 and 4/16.
+They were set by design judgement and have not been fitted
+to learning outcomes, so E should be read as a descriptive
+summary of a session, not as a measure of learning. The
+
