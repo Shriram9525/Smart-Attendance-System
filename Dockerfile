@@ -1,11 +1,8 @@
 # Stage 1: Build React Vite Frontend
 FROM node:20-slim AS frontend-builder
 WORKDIR /app/frontend
-COPY frontend/package*.json ./
-RUN npm ci
 COPY frontend/ ./
-RUN npm run build
-
+RUN rm -rf node_modules && npm ci && npm run build
 # Stage 2: Python + OpenCV + MediaPipe Runtime
 FROM python:3.10-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
