@@ -2232,3 +2232,22 @@ async def websocket_stream_endpoint(websocket: WebSocket):
         print(f"[X] WebSocket error: {e}")
     finally:
         db.close()
+# ---------------------------------------------------------------------------
+# SERVE BUILT REACT FRONTEND (SPA) IN PRODUCTION
+# ---------------------------------------------------------------------------
+
+DIST_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "dist")
+)
+
+if os.path.isdir(DIST_DIR):
+    assets_dir = os.path.join(DIST_DIR, "assets")
+    if os.path.isdir(assets_dir):
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        candidate = os.path.join(DIST_DIR, full_path)
+        if full_path and os.path.isfile(candidate):
+            return FileResponse(candidate)
+        return FileResponse(os.path.join(DIST_DIR, "index.html"))
